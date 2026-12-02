@@ -1060,7 +1060,9 @@ static void run_checks(unsigned short icmp_pkt_size, time_t *pkt_interval, time_
 	for (unsigned int packet_index = 0; packet_index < packets; packet_index++) {
 		for (unsigned int target_index = 0; target_index < number_of_targets; target_index++) {
 			/* don't send useless packets */
-			if (!targets_alive(number_of_targets, program_state->targets_down)) {
+			if (!targets_alive(number_of_targets, program_state->targets_down) ||
+				get_timevaldiff_to_now(prog_start) >= max_completion_time ||
+				(mode == MODE_HOSTCHECK && program_state->targets_down)) {
 				return;
 			}
 			if (table[target_index]->flags & FLAG_LOST_CAUSE) {
@@ -1078,16 +1080,16 @@ static void run_checks(unsigned short icmp_pkt_size, time_t *pkt_interval, time_
 								 program_state);
 
 			/* wrap up if all targets are declared dead */
-			if (targets_alive(number_of_targets, program_state->targets_down) ||
-				get_timevaldiff(prog_start, prog_start) < max_completion_time ||
+			if (targets_alive(number_of_targets, program_state->targets_down) &&
+				get_timevaldiff_to_now(prog_start) < max_completion_time &&
 				!(mode == MODE_HOSTCHECK && program_state->targets_down)) {
 				wait_for_reply(sockset, *target_interval, icmp_pkt_size, pkt_interval,
 							   target_interval, sender_id, table, packets, number_of_targets,
 							   program_state);
 			}
 		}
-		if (targets_alive(number_of_targets, program_state->targets_down) ||
-			get_timevaldiff_to_now(prog_start) < max_completion_time ||
+		if (targets_alive(number_of_targets, program_state->targets_down) &&
+			get_timevaldiff_to_now(prog_start) < max_completion_time &&
 			!(mode == MODE_HOSTCHECK && program_state->targets_down)) {
 			wait_for_reply(sockset, *pkt_interval * number_of_targets, icmp_pkt_size, pkt_interval,
 						   target_interval, sender_id, table, packets, number_of_targets,
@@ -1118,8 +1120,8 @@ static void run_checks(unsigned short icmp_pkt_size, time_t *pkt_interval, time_
 			printf("Waiting for %ld micro-seconds (%0.3f msecs)\n", final_wait,
 				   (float)final_wait / 1000);
 		}
-		if (targets_alive(number_of_targets, program_state->targets_down) ||
-			get_timevaldiff_to_now(prog_start) < max_completion_time ||
+		if (targets_alive(number_of_targets, program_state->targets_down) &&
+			get_timevaldiff_to_now(prog_start) < max_completion_time &&
 			!(mode == MODE_HOSTCHECK && program_state->targets_down)) {
 			wait_for_reply(sockset, final_wait, icmp_pkt_size, pkt_interval, target_interval,
 						   sender_id, table, packets, number_of_targets, program_state);
