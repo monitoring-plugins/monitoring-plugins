@@ -1198,10 +1198,7 @@ static int wait_for_reply(check_icmp_socket_set sockset, const time_t time_inter
 			if (debug > 1) {
 				char address[INET6_ADDRSTRLEN];
 				parse_address(&resp_addr, address, sizeof(address));
-				printf("received %u bytes from %s\n",
-					   address_family == AF_INET6 ? ntohs(ip_header->ip6.ip6_plen)
-												  : ntohs(ip_header->ip.ip_len),
-					   address);
+				printf("received %u bytes from %s\n", ntohs(ip_header->ip.ip_len), address);
 			}
 		}
 
@@ -1236,7 +1233,7 @@ static int wait_for_reply(check_icmp_socket_set sockset, const time_t time_inter
 		/* this is indeed a valid response */
 		ping_target *target;
 		struct icmp_ping_data data;
-		if (address_family == AF_INET) {
+		if (recv_foo.recv_proto == AF_INET) {
 			memcpy(&data, packet.icp->icmp_data, sizeof(data));
 			if (debug > 2) {
 				printf("ICMP echo-reply of len %lu, id %u, seq %u, cksum 0x%X\n", sizeof(data),
