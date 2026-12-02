@@ -1582,7 +1582,7 @@ static recvfrom_wto_wrapper recvfrom_wto(const check_icmp_socket_set sockset, vo
 		gettimeofday(received_timestamp, NULL);
 	}
 #else
-	gettimeofday(tv, NULL);
+	gettimeofday(received_timestamp, NULL);
 #endif // SO_TIMESTAMP
 
 	return (result);
