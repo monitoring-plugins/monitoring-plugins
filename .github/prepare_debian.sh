@@ -103,6 +103,9 @@ service squid start
 # mariadb
 service mariadb start || service mysql start
 mysql -e "create database IF NOT EXISTS test;" -uroot
+# Socket paths differ between Debian/MariaDB versions.
+mysql_socket=$(mysql -uroot -Nse 'SELECT @@socket')
+sed -i "s|^  'NP_MYSQL_SOCKET' => .*|  'NP_MYSQL_SOCKET' => '$mysql_socket',|" .github/NPTest.cache
 
 # ldap
 sed -e 's/cn=admin,dc=nodomain/'$(/usr/sbin/slapcat|grep ^dn:|awk '{print $2}')'/' -i .github/NPTest.cache
@@ -117,6 +120,10 @@ ssh-keyscan localhost >> ~/.ssh/known_hosts
 touch ~/.ssh/config
 
 # start one login session, required for check_users
+# Keep session accounting inside the container; the host may not provide utmp.
+touch /run/utmp
+chown root:utmp /run/utmp
+chmod 664 /run/utmp
 ssh -tt localhost </dev/null >/dev/null 2>/dev/null &
 disown %1
 
