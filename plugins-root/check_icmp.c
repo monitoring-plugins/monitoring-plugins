@@ -2293,8 +2293,7 @@ mp_subcheck evaluate_target(ping_target target, check_icmp_mode_switches modes,
 			mopl_utils_xasprintf(&result.output, "%s", result.output);
 		}
 	} else {
-		packet_loss =
-			(unsigned char)((target.icmp_sent - target.icmp_recv) * 100) / target.icmp_sent;
+		packet_loss = (double)(target.icmp_sent - target.icmp_recv) * 100 / target.icmp_sent;
 		rta = target.time_waited / target.icmp_recv;
 	}
 
