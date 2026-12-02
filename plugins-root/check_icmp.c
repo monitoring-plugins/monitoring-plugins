@@ -337,6 +337,7 @@ check_icmp_config_wrapper process_arguments(int argc, char **argv) {
 		{"minimal-host-alive", required_argument, 0, 'm'},
 		{"outgoing-ttl", required_argument, 0, 'l'},
 		{"size", required_argument, 0, 'b'},
+		{"timeout", required_argument, 0, 't'},
 		{"output-format", required_argument, 0, output_format_index},
 		{},
 	};
@@ -464,7 +465,10 @@ check_icmp_config_wrapper process_arguments(int argc, char **argv) {
 				}
 				break;
 			case 't':
-				// WARNING Deprecated since execution time is determined by the other factors
+				timeout = (unsigned int)strtoul(optarg, NULL, 0);
+				if (!timeout) {
+					timeout = DEFAULT_TIMEOUT;
+				}
 				break;
 			case 'H': {
 				add_host_wrapper host_add_result =
@@ -992,6 +996,10 @@ int main(int argc, char **argv) {
 			printf("max_completion_time: %ld  timeout: %u\n", max_completion_time, timeout);
 			printf("Timeout must be at least %ld\n", (max_completion_time / 1000000) + 1);
 		}
+	}
+
+	if (max_completion_time > (time_t)timeout * 1000000) {
+		max_completion_time = (time_t)timeout * 1000000;
 	}
 
 	if (debug) {
@@ -2209,6 +2217,9 @@ void print_help(void) {
 	printf(" %s\n", "-l, --outgoing-ttl=OUTGOING_TTL");
 	printf("    %s", _("TTL on outgoing packets (default "));
 	printf("%u)\n", DEFAULT_TTL);
+	printf(" %s\n", "-t, --timeout=TIMEOUT");
+	printf("    %s", _("Timeout in seconds (default "));
+	printf("%u)\n", DEFAULT_TIMEOUT);
 	printf(" %s\n", "-b, --size=SIZE");
 	printf("    %s\n", _("Number of icmp ping data bytes to send"));
 	printf("    %s %lu + %d)\n", _("Packet size will be SIZE + icmp header (default"),
