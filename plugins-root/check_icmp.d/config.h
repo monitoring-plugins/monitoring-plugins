@@ -61,6 +61,7 @@ typedef struct {
 
 	int ttl;
 	unsigned short icmp_data_size;
+	time_t pkt_interval;
 	time_t target_interval;
 	unsigned short number_of_packets;
 
@@ -97,7 +98,6 @@ typedef struct icmp_ping_data {
 #define DEFAULT_PING_DATA_SIZE (MIN_PING_DATA_SIZE + 44)
 
 /* 80 msec packet interval by default */
-// DEPRECATED, remove when removing the option
 #define DEFAULT_PKT_INTERVAL 80000
 
 #define DEFAULT_TARGET_INTERVAL 0
