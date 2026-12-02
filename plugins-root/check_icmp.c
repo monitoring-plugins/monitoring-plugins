@@ -1027,9 +1027,9 @@ int main(int argc, char **argv) {
 
 	check_icmp_state program_state = check_icmp_state_init();
 
-	run_checks(config.icmp_data_size, &pkt_interval, &target_interval, config.sender_id,
-			   config.mode, max_completion_time, prog_start, table, config.number_of_packets,
-			   sockset, config.number_of_targets, &program_state);
+	run_checks(config.icmp_data_size + ICMP_MINLEN, &pkt_interval, &target_interval,
+			   config.sender_id, config.mode, max_completion_time, prog_start, table,
+			   config.number_of_packets, sockset, config.number_of_targets, &program_state);
 
 	errno = 0;
 
