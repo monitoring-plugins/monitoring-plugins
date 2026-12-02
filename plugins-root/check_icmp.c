@@ -614,6 +614,11 @@ check_icmp_config_wrapper process_arguments(int argc, char **argv) {
 		crash("No hosts to check");
 	}
 
+	if (result.config.mode == MODE_HOSTCHECK && result.config.number_of_targets > 1 &&
+		result.config.min_hosts_alive == -1) {
+		result.config.min_hosts_alive = 1;
+	}
+
 	/* stupid users should be able to give whatever thresholds they want
 	 * (nothing will break if they do), but some anal plugin maintainer
 	 * will probably add some printf() thing here later, so it might be
@@ -1062,7 +1067,8 @@ static void run_checks(unsigned short icmp_pkt_size, time_t *pkt_interval, time_
 			/* don't send useless packets */
 			if (!targets_alive(number_of_targets, program_state->targets_down) ||
 				get_timevaldiff_to_now(prog_start) >= max_completion_time ||
-				(mode == MODE_HOSTCHECK && program_state->targets_down)) {
+				(mode == MODE_HOSTCHECK &&
+				 (program_state->targets_down || program_state->icmp_recv))) {
 				return;
 			}
 			if (table[target_index]->flags & FLAG_LOST_CAUSE) {
@@ -1099,7 +1105,8 @@ static void run_checks(unsigned short icmp_pkt_size, time_t *pkt_interval, time_
 
 	if (icmp_pkts_en_route(program_state->icmp_sent, program_state->icmp_recv,
 						   program_state->icmp_lost) &&
-		targets_alive(number_of_targets, program_state->targets_down)) {
+		targets_alive(number_of_targets, program_state->targets_down) &&
+		!(mode == MODE_HOSTCHECK && program_state->icmp_recv)) {
 		time_t time_passed = get_timevaldiff_to_now(prog_start);
 		time_t final_wait = max_completion_time - time_passed;
 
