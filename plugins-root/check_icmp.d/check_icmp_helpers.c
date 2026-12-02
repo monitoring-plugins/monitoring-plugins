@@ -34,6 +34,7 @@ check_icmp_config check_icmp_config_init() {
 
 		.ttl = DEFAULT_TTL,
 		.icmp_data_size = DEFAULT_PING_DATA_SIZE,
+		.pkt_interval = DEFAULT_PKT_INTERVAL,
 		.target_interval = 0,
 		.number_of_packets = DEFAULT_NUMBER_OF_PACKETS,
 
