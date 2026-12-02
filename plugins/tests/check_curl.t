@@ -391,7 +391,7 @@ my $cmd;
 
 # advanced checks with virtual hostname and virtual port
 SKIP: {
-	skip "libcurl version is smaller than $required_version", 6 unless $use_advanced_checks;
+	skip "libcurl version is smaller than $required_version", 10 unless $use_advanced_checks;
 
 	# http without virtual port
 	$cmd = "./$plugin -H $virtual_host -I 127.0.0.1 -p $port_http -u /virtual_port -r ^$virtual_host:$port_http\$";
@@ -449,7 +449,7 @@ SKIP: {
 
 # and the same for SSL
 SKIP: {
-	skip "libcurl version is smaller than $required_version and/or HTTP::Daemon::SSL not installed", 6 if ! exists $servers->{https} or not $use_advanced_checks;
+	skip "libcurl version is smaller than $required_version and/or HTTP::Daemon::SSL not installed", 10 if ! exists $servers->{https} or not $use_advanced_checks;
 	# https without virtual port
 	$cmd = "./$plugin -H $virtual_host -I 127.0.0.1 -p $port_https --ssl -u /virtual_port -r ^$virtual_host:$port_https\$";
 	$result = NPTest->testCmd( $cmd );
