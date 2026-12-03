@@ -49,7 +49,7 @@ my $virtual_port = 42;
 my $curl_version = '';
 open (my $fh, '-|', "./$plugin --version") or die;
 while (<$fh>) {
-	if (m{libcurl/([\d.]+)\s}) {
+	if (m{libcurl/(\d+\.\d+\.\d+)\b}) {
 		$curl_version = $1;
 		last;
 	}
