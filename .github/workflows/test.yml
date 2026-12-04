@@ -32,6 +32,13 @@ jobs:
       - name: Setup tmate session, see https://github.com/marketplace/actions/debugging-with-tmate
         uses: mxschmitt/action-tmate@v3
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.debug_enabled }}
+      - name: Enable swap for check_swap integration tests
+        run: |
+          swapfile=$(sudo mktemp "$RUNNER_TEMP/check_swap.XXXXXXXX")
+          sudo dd if=/dev/zero of="$swapfile" bs=1M count=256 status=none
+          sudo mkswap "$swapfile"
+          sudo swapon "$swapfile"
+          swapon --show
       - name: Run the tests on ${{ matrix.distro }}
         run: |
           docker volume create --driver local --opt type=tmpfs --opt device=tmpfs --opt o=size=100m,uid=1000 tmp-vol
