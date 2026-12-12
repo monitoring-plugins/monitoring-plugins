@@ -287,9 +287,11 @@ int main(int argc, char **argv) {
 
 #ifdef HAVE_SSL
 	if (config.use_tls) {
+		mopl_tls_version ssl_version = MOPL_NET_TLS_DEFAULT_VERSION;
 		mp_subcheck tls_connection_result = mp_subcheck_init();
-		mp_state_enum result = mopl_net_tls_init_with_hostname(
-			socket_descriptor, (config.sni_specified ? config.sni : NULL));
+		mp_state_enum result = mopl_net_tls_init_with_hostname_version_and_cert(
+			socket_descriptor, (config.sni_specified ? config.sni : NULL),
+			ssl_version, config.client_cert, config.client_privkey);
 		tls_connection_result = mp_set_subcheck_default_state(tls_connection_result, result);
 
 		if (result == STATE_OK) {
@@ -540,6 +542,8 @@ static check_tcp_config_wrapper process_arguments(int argc, char **argv, check_t
 		{"help", no_argument, 0, 'h'},
 		{"ssl", no_argument, 0, 'S'},
 		{"sni", required_argument, 0, SNI_OPTION},
+		{"client-cert", required_argument, 0, 'J'},
+		{"private-key", required_argument, 0, 'K'},
 		{"certificate", required_argument, 0, 'D'},
 		{"output-format", required_argument, 0, output_format_index},
 		{0, 0, 0, 0}};
@@ -571,7 +575,7 @@ static check_tcp_config_wrapper process_arguments(int argc, char **argv, check_t
 	while (true) {
 		int option = 0;
 		int option_index =
-			getopt_long(argc, argv, "+hVv46EAH:s:e:q:m:c:w:t:p:C:W:d:Sr:jD:M:", longopts, &option);
+			getopt_long(argc, argv, "+hVv46EAH:s:e:q:m:c:w:t:p:C:W:d:Sr:jJ:K:D:M:", longopts, &option);
 
 		if (CHECK_EOF(option_index) || option_index == 1) {
 			break;
@@ -729,6 +733,22 @@ static check_tcp_config_wrapper process_arguments(int argc, char **argv, check_t
 			die(STATE_UNKNOWN, _("Invalid option - SSL is not available"));
 #endif
 			break;
+		case 'J': /* use client certificate */
+#ifdef HAVE_SSL
+			config.use_tls = true;
+			config.client_cert = optarg;
+#else
+			die(STATE_UNKNOWN, _("Invalid option - SSL is not available"));
+#endif
+			break;
+		case 'K': /* use client private key */
+#ifdef HAVE_SSL
+			config.use_tls = true;
+			config.client_privkey = optarg;
+#else
+			die(STATE_UNKNOWN, _("Invalid option - SSL is not available"));
+#endif
+			break;
 		case SNI_OPTION:
 #ifdef HAVE_SSL
 			config.use_tls = true;
@@ -766,6 +786,24 @@ static check_tcp_config_wrapper process_arguments(int argc, char **argv, check_t
 	} else if (config.server_address[0] != '/' && !mopl_net_is_host(config.server_address)) {
 		die(STATE_CRITICAL, "%s %s - %s: %s\n", config.service, state_text(STATE_CRITICAL),
 			_("Invalid hostname, address or socket"), config.server_address);
+	}
+
+	if (config.client_cert != NULL) {
+		if (access(config.client_cert, R_OK) != 0) {
+			mopl_utils_usage2(_("Client certificate does not exist or is not readable"), config.client_cert);
+		} else if (config.client_privkey == NULL) {
+			mopl_utils_usage4(
+				_("If you use a client certificate you must also specify a private key file"));
+		}
+	}
+
+	if (config.client_privkey != NULL) {
+		if (access(config.client_privkey, R_OK) != 0) {
+			mopl_utils_usage2(_("Private key does not exist or is not readable"), config.client_privkey);
+		} else if (config.client_cert == NULL) {
+			mopl_utils_usage4(
+				_("If you use a private key you must also specify a client certificate file"));
+		}
 	}
 
 	check_tcp_config_wrapper result = {
@@ -818,6 +856,12 @@ void print_help(const char *service) {
 	printf("    %s\n", _("Seconds to wait between sending string and polling for response"));
 
 #ifdef HAVE_SSL
+	printf(" %s\n", "-J, --client-cert=FILE");
+	printf("   %s\n", _("Name of file that contains the client certificate (PEM format)"));
+	printf("   %s\n", _("to be used in establishing the SSL session"));
+	printf(" %s\n", "-K, --private-key=FILE");
+	printf("   %s\n", _("Name of file containing the private key (PEM format)"));
+	printf("   %s\n", _("matching the client certificate"));
 	printf(" %s\n", "-D, --certificate=INTEGER[,INTEGER]");
 	printf("    %s\n", _("Minimum number of days a certificate has to be valid."));
 	printf("    %s\n", _("1st is #days for warning, 2nd is critical (if not specified - 0)."));
@@ -843,5 +887,6 @@ void print_usage(void) {
 		   progname);
 	printf("[-e <expect string>] [-q <quit string>][-m <maximum bytes>] [-d <delay>]\n");
 	printf("[-t <timeout seconds>] [-r <refuse state>] [-M <mismatch state>] [-v] [-4|-6] [-j]\n");
+	printf("[-J <client certificate file>] [-K <private key>]\n");
 	printf("[-D <warn days cert expire>[,<crit days cert expire>]] [-S <use SSL>] [-E]\n");
 }
