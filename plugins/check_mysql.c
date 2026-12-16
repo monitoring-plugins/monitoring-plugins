@@ -226,7 +226,7 @@ int main(int argc, char **argv) {
 					mp_perfdata pd_mysql_stat = perfdata_init();
 					pd_mysql_stat.label = (char *)metric_unit[i];
 					pd_mysql_stat.value = mp_create_pd_value(atol(row[1]));
-					mp_add_perfdata_to_subcheck(&sc_stats, pd_mysql_stat);
+					mp_add_perfdata_to_subcheck(&sc_query, pd_mysql_stat);
 					continue;
 				}
 			}
@@ -237,7 +237,7 @@ int main(int argc, char **argv) {
 					pd_mysql_stat.label = (char *)metric_counter[i];
 					pd_mysql_stat.value = mp_create_pd_value(atol(row[1]));
 					pd_mysql_stat.uom = "c";
-					mp_add_perfdata_to_subcheck(&sc_stats, pd_mysql_stat);
+					mp_add_perfdata_to_subcheck(&sc_query, pd_mysql_stat);
 					continue;
 				}
 			}
