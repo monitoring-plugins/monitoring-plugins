@@ -242,6 +242,8 @@ int main(int argc, char **argv) {
 				}
 			}
 		}
+
+		mp_add_subcheck_to_check(&overall, sc_query);
 	} else {
 		// Query failed!
 		mopl_utils_xasprintf(&sc_connection.output, "query failed");
@@ -492,6 +494,8 @@ int main(int argc, char **argv) {
 
 		/* free the result */
 		mysql_free_result(res);
+
+		mp_add_subcheck_to_check(&overall, sc_replica);
 	}
 
 	/* close the connection */
