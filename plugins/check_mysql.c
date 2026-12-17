@@ -210,7 +210,7 @@ int main(int argc, char **argv) {
 	/* try to fetch some perf data */
 	if (mysql_query(&mysql, "show global status") == 0) {
 		if ((res = mysql_store_result(&mysql)) == NULL) {
-			mopl_utils_xasprintf(&sc_connection.output,
+			mopl_utils_xasprintf(&sc_query.output,
 								 "query failed - status store_result error: %s",
 								 mysql_error(&mysql));
 			mysql_close(&mysql);
@@ -246,7 +246,7 @@ int main(int argc, char **argv) {
 		mp_add_subcheck_to_check(&overall, sc_query);
 	} else {
 		// Query failed!
-		mopl_utils_xasprintf(&sc_connection.output, "query failed");
+		mopl_utils_xasprintf(&sc_query.output, "query failed");
 		sc_query = mp_set_subcheck_state(sc_query, STATE_CRITICAL);
 		mp_add_subcheck_to_check(&overall, sc_query);
 		mp_exit(overall);
