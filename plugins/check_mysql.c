@@ -207,11 +207,11 @@ int main(int argc, char **argv) {
 	MYSQL_RES *res;
 	MYSQL_ROW row;
 	mp_subcheck sc_query = mp_subcheck_init();
+	sc_query = mp_set_subcheck_default_state(sc_query, STATE_OK);
 	/* try to fetch some perf data */
 	if (mysql_query(&mysql, "show global status") == 0) {
 		if ((res = mysql_store_result(&mysql)) == NULL) {
-			mopl_utils_xasprintf(&sc_query.output,
-								 "query failed - status store_result error: %s",
+			mopl_utils_xasprintf(&sc_query.output, "query failed - status store_result error: %s",
 								 mysql_error(&mysql));
 			mysql_close(&mysql);
 
@@ -243,6 +243,7 @@ int main(int argc, char **argv) {
 			}
 		}
 
+		mopl_utils_xasprintf(&sc_query.output, "%s", "global status");
 		mp_add_subcheck_to_check(&overall, sc_query);
 	} else {
 		// Query failed!
