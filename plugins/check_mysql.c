@@ -207,11 +207,11 @@ int main(int argc, char **argv) {
 	MYSQL_RES *res;
 	MYSQL_ROW row;
 	mp_subcheck sc_query = mp_subcheck_init();
+	sc_query = mp_set_subcheck_default_state(sc_query, STATE_OK);
 	/* try to fetch some perf data */
 	if (mysql_query(&mysql, "show global status") == 0) {
 		if ((res = mysql_store_result(&mysql)) == NULL) {
-			mopl_utils_xasprintf(&sc_connection.output,
-								 "query failed - status store_result error: %s",
+			mopl_utils_xasprintf(&sc_query.output, "query failed - status store_result error: %s",
 								 mysql_error(&mysql));
 			mysql_close(&mysql);
 
@@ -226,7 +226,7 @@ int main(int argc, char **argv) {
 					mp_perfdata pd_mysql_stat = perfdata_init();
 					pd_mysql_stat.label = (char *)metric_unit[i];
 					pd_mysql_stat.value = mp_create_pd_value(atol(row[1]));
-					mp_add_perfdata_to_subcheck(&sc_stats, pd_mysql_stat);
+					mp_add_perfdata_to_subcheck(&sc_query, pd_mysql_stat);
 					continue;
 				}
 			}
@@ -237,14 +237,17 @@ int main(int argc, char **argv) {
 					pd_mysql_stat.label = (char *)metric_counter[i];
 					pd_mysql_stat.value = mp_create_pd_value(atol(row[1]));
 					pd_mysql_stat.uom = "c";
-					mp_add_perfdata_to_subcheck(&sc_stats, pd_mysql_stat);
+					mp_add_perfdata_to_subcheck(&sc_query, pd_mysql_stat);
 					continue;
 				}
 			}
 		}
+
+		mopl_utils_xasprintf(&sc_query.output, "%s", "global status");
+		mp_add_subcheck_to_check(&overall, sc_query);
 	} else {
 		// Query failed!
-		mopl_utils_xasprintf(&sc_connection.output, "query failed");
+		mopl_utils_xasprintf(&sc_query.output, "query failed");
 		sc_query = mp_set_subcheck_state(sc_query, STATE_CRITICAL);
 		mp_add_subcheck_to_check(&overall, sc_query);
 		mp_exit(overall);
@@ -492,6 +495,8 @@ int main(int argc, char **argv) {
 
 		/* free the result */
 		mysql_free_result(res);
+
+		mp_add_subcheck_to_check(&overall, sc_replica);
 	}
 
 	/* close the connection */
