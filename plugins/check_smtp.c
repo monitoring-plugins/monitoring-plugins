@@ -218,8 +218,10 @@ int main(int argc, char **argv) {
 
 #ifdef HAVE_SSL
 	if (config.use_ssl) {
-		int tls_result = mopl_net_tls_init_with_hostname(
-			socket_descriptor, (config.use_sni ? config.server_address : NULL));
+		mopl_tls_version ssl_version = MOPL_NET_TLS_DEFAULT_VERSION;
+		int tls_result = mopl_net_tls_init_with_hostname_version_and_cert(
+			socket_descriptor, (config.use_sni ? config.server_address : NULL),
+			ssl_version, config.client_cert, config.client_privkey);
 
 		mp_subcheck sc_tls_connection = mp_subcheck_init();
 
@@ -652,6 +654,8 @@ check_smtp_config_wrapper process_arguments(int argc, char **argv) {
 		{"tls", no_argument, 0, 's'},
 		{"starttls", no_argument, 0, 'S'},
 		{"sni", no_argument, 0, SNI_OPTION},
+		{"client-cert", required_argument, 0, 'J'},
+		{"private-key", required_argument, 0, 'K'},
 		{"certificate", required_argument, 0, 'D'},
 		{"ignore-quit-failure", no_argument, 0, 'q'},
 		{"proxy", no_argument, 0, 'r'},
@@ -684,7 +688,7 @@ check_smtp_config_wrapper process_arguments(int argc, char **argv) {
 	int server_port_option = 0;
 	while (true) {
 		int opt_index =
-			getopt_long(argc, argv, "+hVv46Lrt:p:f:e:c:w:H:C:R:sSD:F:A:U:P:q", longopts, &option);
+			getopt_long(argc, argv, "+hVv46Lrt:p:f:e:c:w:H:C:R:sSJ:K:D:F:A:U:P:q", longopts, &option);
 
 		if (opt_index == -1 || opt_index == EOF) {
 			break;
@@ -816,7 +820,6 @@ check_smtp_config_wrapper process_arguments(int argc, char **argv) {
 		case 's':
 			/* ssl */
 			result.config.use_ssl = true;
-			result.config.server_port = SMTPS_PORT;
 			break;
 		case 'S':
 			/* starttls */
@@ -827,6 +830,22 @@ check_smtp_config_wrapper process_arguments(int argc, char **argv) {
 		case SNI_OPTION:
 #ifdef HAVE_SSL
 			result.config.use_sni = true;
+#else
+			usage(_("SSL support not available - install OpenSSL and recompile"));
+#endif
+			break;
+		case 'J': /* use client certificate */
+#ifdef HAVE_SSL
+			result.config.use_ssl = true;
+			result.config.client_cert = optarg;
+#else
+			usage(_("SSL support not available - install OpenSSL and recompile"));
+#endif
+			break;
+		case 'K': /* use client private key */
+#ifdef HAVE_SSL
+			result.config.use_ssl = true;
+			result.config.client_privkey = optarg;
 #else
 			usage(_("SSL support not available - install OpenSSL and recompile"));
 #endif
@@ -893,6 +912,8 @@ check_smtp_config_wrapper process_arguments(int argc, char **argv) {
 
 	if (server_port_option != 0) {
 		result.config.server_port = server_port_option;
+	} else if (result.config.use_ssl) {
+		result.config.server_port = SMTPS_PORT;
 	}
 
 	if (result.config.authtype) {
@@ -905,6 +926,24 @@ check_smtp_config_wrapper process_arguments(int argc, char **argv) {
 			}
 		} else {
 			mopl_utils_usage4("only authtype LOGIN is supported");
+		}
+	}
+
+	if (result.config.client_cert != NULL) {
+		if (access(result.config.client_cert, R_OK) != 0) {
+		mopl_utils_usage2(_("Client certificate does not exist or is not readable"), result.config.client_cert);
+		} else if (result.config.client_privkey == NULL) {
+			mopl_utils_usage4(
+				_("If you use a client certificate you must also specify a private key file"));
+		}
+	}
+
+	if (result.config.client_privkey != NULL) {
+		if (access(result.config.client_privkey, R_OK) != 0) {
+		mopl_utils_usage2(_("Private key does not exist or is not readable"), result.config.client_privkey);
+		} else if (result.config.client_cert == NULL) {
+			mopl_utils_usage4(
+				_("If you use a private key you must also specify a client certificate file"));
 		}
 	}
 
@@ -1047,6 +1086,12 @@ void print_help(void) {
 	printf(" %s\n", "-r, --proxy");
 	printf("    %s\n", _("Use PROXY protocol prefix for the connection."));
 #ifdef HAVE_SSL
+	printf(" %s\n", "-J, --client-cert=FILE");
+	printf("   %s\n", _("Name of file that contains the client certificate (PEM format)"));
+	printf("   %s\n", _("to be used in establishing the SSL session"));
+	printf(" %s\n", "-K, --private-key=FILE");
+	printf("   %s\n", _("Name of file containing the private key (PEM format)"));
+	printf("   %s\n", _("matching the client certificate"));
 	printf(" %s\n", "-D, --certificate=INTEGER[,INTEGER]");
 	printf("    %s\n", _("Minimum number of days a certificate has to be valid."));
 	printf(" %s\n", "-s, --ssl, --tls");
@@ -1093,6 +1138,7 @@ void print_usage(void) {
 	printf("%s -H host [-p port] [-4|-6] [-e expect] [-C command] [-R response] [-f from addr]\n",
 		   progname);
 	printf("[-A authtype -U authuser -P authpass] [-w warn] [-c crit] [-t timeout] [-q]\n");
+	printf("[-J <client certificate file>] [-K <private key>]\n");
 	printf("[-F fqdn] [-S] [-L] [-D warn days cert expire[,crit days cert expire]] [-r] [--sni] "
 		   "[-v] \n");
 }

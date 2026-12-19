@@ -47,6 +47,9 @@ typedef struct {
 	bool use_sni;
 
 	bool ignore_certificate_expiration;
+
+	char *client_cert;
+	char *client_privkey;
 #endif
 
 	bool output_format_is_set;
@@ -86,6 +89,9 @@ check_smtp_config check_smtp_config_init(void) {
 		.use_ssl = false,
 		.use_starttls = false,
 		.use_sni = false,
+
+		.client_cert = NULL,
+		.client_privkey = NULL,
 
 		.ignore_certificate_expiration = false,
 #endif
