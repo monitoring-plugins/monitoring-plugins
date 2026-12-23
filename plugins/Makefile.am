@@ -57,6 +57,7 @@ SUBDIRS = picohttpparser
 
 mopl_test_scripts = tests/check_curl.t \
 				  tests/check_http.t \
+				  tests/check_ldap.t \
 				  tests/check_procs.t \
 				  tests/check_snmp.t \
 				  tests/test_check_disk.t \

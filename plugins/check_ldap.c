@@ -40,6 +40,16 @@
 #define LDAP_DEPRECATED 1
 #include <ldap.h>
 
+#ifdef HAVE_LDAP_INIT_FD
+#	ifdef HAVE_OPENLDAP_H
+#		include <openldap.h>
+#	else
+/* older OpenLDAP versions have the function, but do not ship the header */
+#		define LDAP_PROTO_TCP 1
+int ldap_init_fd(ber_socket_t fd, int proto, const char *url, LDAP **ldp);
+#	endif
+#endif /* HAVE_LDAP_INIT_FD */
+
 char *progname = "check_ldap";
 const char *copyright = "2000-2024";
 const char *email = "devel@monitoring-plugins.org";
@@ -54,6 +64,7 @@ typedef struct {
 } check_ldap_config_wrapper;
 static check_ldap_config_wrapper process_arguments(int /*argc*/, char ** /*argv*/);
 static check_ldap_config_wrapper validate_arguments(check_ldap_config_wrapper /*config_wrapper*/);
+static LDAP *connect_with_address_family(const char * /*host*/, int /*port*/);
 
 static void print_help(void);
 void print_usage(void);
@@ -105,7 +116,13 @@ int main(int argc, char *argv[]) {
 	{
 #ifdef HAVE_LDAP_INIT
 		mp_subcheck sc_ldap_init = mp_subcheck_init();
-		if (!(ldap_connection = ldap_init(config.ld_host, config.ld_port))) {
+		if (address_family == AF_UNSPEC) {
+			ldap_connection = ldap_init(config.ld_host, config.ld_port);
+		} else {
+			ldap_connection = connect_with_address_family(config.ld_host, config.ld_port);
+		}
+
+		if (!ldap_connection) {
 			mopl_utils_xasprintf(&sc_ldap_init.output, "could not connect to the server at port %i",
 								 config.ld_port);
 			sc_ldap_init = mp_set_subcheck_state(sc_ldap_init, STATE_CRITICAL);
@@ -163,7 +180,14 @@ int main(int argc, char *argv[]) {
 			tls = LDAP_OPT_X_TLS_HARD;
 
 			mp_subcheck sc_ldap_tls_init = mp_subcheck_init();
-			if (ldap_set_option(ldap_connection, LDAP_OPT_X_TLS, &tls) != LDAP_SUCCESS) {
+			int tls_error = ldap_set_option(ldap_connection, LDAP_OPT_X_TLS, &tls);
+#	ifdef HAVE_LDAP_INIT_FD
+			if (tls_error == LDAP_SUCCESS && address_family != AF_UNSPEC) {
+				/* the connection is already open, so the library does not start TLS by itself */
+				tls_error = ldap_install_tls(ldap_connection);
+			}
+#	endif
+			if (tls_error != LDAP_SUCCESS) {
 				if (verbose) {
 					ldap_perror(ldap_connection, "ldaps_option");
 				}
@@ -315,6 +339,39 @@ int main(int argc, char *argv[]) {
 	mp_add_subcheck_to_check(&overall, sc_num_entries);
 
 	mp_exit(overall);
+}
+
+/* libldap has no option for the address family, so open the connection here and pass it on */
+LDAP *connect_with_address_family(const char *host, int port) {
+#ifdef HAVE_LDAP_INIT_FD
+	int socket_descriptor;
+	if (mopl_net_tcp_connect(host, port, &socket_descriptor) != STATE_OK) {
+		return NULL;
+	}
+
+	/* the library compares the host in the URL with the certificate of the server,
+	 * [] and the zone index of an IPv6 address are not part of it */
+	bool is_inet6_addr = strchr(host, ':') != NULL;
+	if (host[0] == '[') {
+		host++;
+	}
+	int host_length = (int)strcspn(host, "]%");
+
+	char *url;
+	mopl_utils_xasprintf(&url, is_inet6_addr ? "ldap://[%.*s]:%d" : "ldap://%.*s:%d", host_length,
+						 host, port);
+
+	LDAP *ldap_connection = NULL;
+	if (ldap_init_fd(socket_descriptor, LDAP_PROTO_TCP, url, &ldap_connection) != LDAP_SUCCESS) {
+		return NULL;
+	}
+
+	return ldap_connection;
+#else
+	(void)host;
+	(void)port;
+	die(STATE_UNKNOWN, _("-4 and -6 are not supported by the LDAP library!\n"));
+#endif /* HAVE_LDAP_INIT_FD */
 }
 
 /* process command-line arguments */
