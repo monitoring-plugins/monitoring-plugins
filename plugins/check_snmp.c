@@ -1087,6 +1087,10 @@ void print_help(void) {
 	printf("    %s\n", _("SNMPv3 authentication password"));
 	printf(" %s\n", "-X, --privpasswd=PASSWORD");
 	printf("    %s\n", _("SNMPv3 privacy password"));
+	printf(" %s\n", "-4, --ipv4");
+	printf("    %s\n", _("Use the default UDP transport (--connection-prefix=udp)"));
+	printf(" %s\n", "-6, --ipv6");
+	printf("    %s\n", _("Use UDP over IPv6 (--connection-prefix=udp6)"));
 	printf(" %s\n", "--connection-prefix");
 	printf("    Connection prefix, may be one of udp, udp6, tcp, unix, ipx, udp6, udpv6, udpipv6, "
 		   "tcp6, tcpv6, tcpipv6, tls, dtls - "
@@ -1146,6 +1150,12 @@ void print_help(void) {
 	printf("    %s\n", _("Units label(s) for output data (e.g., 'sec.')."));
 	printf(" %s\n", "-M, --multiplier=FLOAT");
 	printf("    %s\n", _("Multiplies current value, 0 < n < 1 works as divider, defaults to 1"));
+	printf(" %s\n", "--rate");
+	printf("    %s\n", _("Calculate the change per second between successive numeric samples."));
+	printf("    %s\n", _("The first sample establishes a baseline and returns OK."));
+	printf(" %s\n", "--rate-multiplier=INTEGER");
+	printf("    %s\n", _("Multiply the rate by a positive integer (default: 1)."));
+	printf("    %s\n", _("Use --rate --rate-multiplier=60 for the change per minute."));
 	printf(UT_OUTPUT_FORMAT);
 
 	printf(UT_CONN_TIMEOUT, DEFAULT_SOCKET_TIMEOUT);
@@ -1193,6 +1203,6 @@ void print_usage(void) {
 	printf("[-C community] [-s string] [-r regex] [-R regexi] [-t timeout] [-e retries]\n");
 	printf("[-l label] [-u units] [-p port-number] [-d delimiter] [-D output-delimiter]\n");
 	printf("[-m miblist] [-P snmp version] [-N context] [-L seclevel] [-U secname]\n");
-	printf("[-a authproto] [-A authpasswd] [-x privproto] [-X privpasswd] [-4|6]\n");
-	printf("[-M multiplier]\n");
+	printf("[-a authproto] [-A authpasswd] [-x privproto] [-X privpasswd] [-4|-6]\n");
+	printf("[-M multiplier] [--rate [--rate-multiplier=INTEGER]]\n");
 }
