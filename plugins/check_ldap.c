@@ -571,7 +571,10 @@ void print_help(void) {
 	printf("    (%s %d)\n", _("default protocol version:"), DEFAULT_PROTOCOL);
 #endif
 
-	printf(UT_WARN_CRIT);
+	printf(" %s\n", "-w, --warn=RANGE");
+	printf("    %s\n", _("Warning range for the connection time in seconds"));
+	printf(" %s\n", "-c, --crit=RANGE");
+	printf("    %s\n", _("Critical range for the connection time in seconds"));
 
 	printf(" %s\n", "-W [--warn-entries]");
 	printf("    %s\n", _("Number of found entries to result in warning status"));
