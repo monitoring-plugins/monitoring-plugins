@@ -826,12 +826,12 @@ void print_help(void) {
 	printf(" %s\n", "-v, --verbose");
 	printf("    %s\n", _("Extra information. Up to 3 verbosity levels"));
 
-	printf(" %s\n", "-T, --traditional");
+	printf(" %s\n", "-T, --traditional-filter");
 	printf("   %s\n", _("Filter own process the traditional way by PID instead of /proc/pid/exe"));
 
 	printf("\n");
 	printf("%s\n", "Filters:");
-	printf(" %s\n", "-s, --state=STATUSFLAGS");
+	printf(" %s\n", "-s, --status=STATUSFLAGS");
 	printf("   %s\n", _("Only scan for processes that have, in the output of `ps`, one or"));
 	printf("   %s\n", _("more of the status flags you specify (for example R, Z, S, RS,"));
 	printf("   %s\n", _("RSZDT, plus others based on the output of your 'ps' command)."));
