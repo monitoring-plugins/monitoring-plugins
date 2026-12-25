@@ -130,7 +130,7 @@ else {
 }
 
 $perfdata = "age=${age}s;${opt_w};${opt_c} size=${size}B;${opt_W};${opt_C};0";
-print "FILE_AGE $result: $opt_f is $age seconds old and $size bytes | $perfdata\n";
+print "FILE_AGE $result: $opt_f is $age seconds old and $size bytes in size | $perfdata\n";
 exit $ERRORS{$result};
 
 sub print_usage () {
