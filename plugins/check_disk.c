@@ -246,6 +246,7 @@ int main(int argc, char **argv) {
 					if (!stat_path(path, config.ignore_missing) && config.ignore_missing) {
 					}
 				}
+				path = mp_int_fs_list_del(&config.path_select_list, path);
 				continue;
 			}
 
